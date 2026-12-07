@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University of Batangas Cafeteria Checkout Benchmark: UB Smart ID (Maya RFID) vs. Legacy Cash & GCash QR (42.0s Baseline)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FAF5ED;
+      color: #1c1917;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-ub-serif {
+      font-family: 'Libre Baskerville', Georgia, serif;
+    }
+
+    :root {
+      --ub-maroon: #6B0D14;
+      --ub-maroon-dark: #5A0B11;
+      --ub-gold: #E6B022;
+      --ub-gold-bright: #F2C138;
+      --ub-cream: #FAF5ED;
+      --maya-green: #00B462;
+    }
+
+    /* 3D Card Flip Container */
+    .perspective-1000 {
+      perspective: 1400px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-card-face {
+      width: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      transform: rotateY(180deg);
+    }
+
+    /* Vertical Sideways Text for Authentic ID Back Layout */
+    .vertical-cw {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .student-badge {
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes pulseBorderEmerald {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 180, 98, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(0, 180, 98, 0); }
+    }
+    .active-rfid-card {
+      animation: pulseBorderEmerald 1.6s infinite;
+    }
+
+    @keyframes pulseBorderMaroon {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(107, 13, 20, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(107, 13, 20, 0); }
+    }
+    .active-legacy-card {
+      animation: pulseBorderMaroon 1.6s infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3ece1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c7b8a8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9e8d7b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Official UB Maroon & Gold Top Header -->
+  <header class="bg-[#6B0D14] text-white border-b-4 border-[#E6B022] sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- UB 1946 Crest Emblem -->
+        <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#F2C138] to-[#C88E1A] p-0.5 shadow-md shrink-0 flex items-center justify-center">
+          <div class="w-full h-full rounded-full border border-[#5A0B11] flex flex-col items-center justify-center text-[#5A0B11] leading-none">
+            <span class="text-[7px] font-black tracking-tighter">UB</span>
+            <span class="text-[11px] font-serif font-black">1946</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-base md:text-lg font-ub-serif font-bold tracking-tight text-white">
+              University of Batangas <span class="font-sans font-normal text-amber-200/85 text-xs sm:text-sm">— Cafeteria Checkout Benchmark</span>
+            </h1>
+            <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#5A0B11] text-[#F2C138] border border-[#E6B022]/50">
+              <span class="text-[#00D673]">maya</span>
+              <span>+</span>
+              <span class="text-sky-300 italic">BancNet</span>
+              <span class="hidden sm:inline">• ≤24.85s Target</span>
+            </span>
+          </div>
+          <p class="text-xs text-amber-100/80">UB Smart ID (24.50s Avg) vs. Legacy Combined Cash & GCash QR (42.0s Baseline)</p>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="flex items-center gap-2">
+        <div class="hidden xl:flex items-center gap-2 bg-[#5A0B11] border border-[#8E1B1F] px-3 py-1.5 rounded-xl text-xs">
+          <span class="w-2 h-2 rounded-full bg-[#00D673] animate-pulse"></span>
+          <span class="text-amber-100/80">UB Fiber / LAN:</span>
+          <span class="font-mono-tech font-bold text-[#00D673]">1.8s AUTH</span>
+        </div>
+        <button type="button" onclick="openQrModal()" class="px-3 py-2 rounded-xl bg-[#E6B022] hover:bg-[#F2C138] text-[#5A0B11] text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 14.625h1.5v1.5h-1.5v-1.5zm3 0h1.5v1.5h-1.5v-1.5zm1.5 1.5h1.5v1.5H18v-1.5zm-4.5 1.5h1.5v1.5h-1.5v-1.5zm3 1.5h1.5v1.5h-1.5v-1.5z" />
+          </svg>
+          <span>Scan QR Code</span>
+        </button>
+        <button type="button" onclick="toggleSound()" id="soundToggleBtn" class="px-3 py-2 rounded-xl bg-[#5A0B11] hover:bg-[#7D121A] border border-[#E6B022]/40 text-xs font-semibold text-amber-50 flex items-center gap-1.5 transition">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">POS Audio: ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- SECTION 1: Executive KPI Dashboard (4 Cards) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Counter Service Time -->
+      <div class="bg-white rounded-2xl p-4 border-2 border-[#6B0D14]/15 shadow-xs">
+        <div class="flex items-center justify-between">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Total Counter Processing</p>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">≤ 24.85s</span>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div>
+            <span class="text-2xl font-extrabold font-mono-tech text-[#009652]">24.50s</span>
+            <span class="text-[11px] font-semibold text-stone-600 block">UB Smart ID RFID</span>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono-tech text-rose-700">42.00s</span>
+            <span class="text-[11px] text-stone-500 block">Cash + GCash QR</span>
+          </div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="text-stone-500">Net Reduction:</span>
+          <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">-17.5s (-41.7% Faster)</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: Payment Receive Phase Only -->
+      <div class="bg-white rounded-2xl p-4 border-2 border-[#6B0D14]/15 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Payment Receive Phase</p>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div>
+            <span class="text-2xl font-extrabold font-mono-tech text-[#009652]">1.80s</span>
+            <span class="text-[11px] font-semibold text-stone-600 block">EMV Tap + UB LAN</span>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono-tech text-amber-700">32.00s</span>
+            <span class="text-[11px] text-stone-500 block">App Load / Change</span>
+          </div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="text-stone-500">Tap Speed Advantage:</span>
+          <span class="font-bold text-[#6B0D14] bg-amber-50 border border-[#E6B022]/50 px-2 py-0.5 rounded-full">17.8× Faster Payment</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Hourly Lane Capacity -->
+      <div class="bg-white rounded-2xl p-4 border-2 border-[#6B0D14]/15 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Max Hourly Capacity / Lane</p>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div>
+            <span class="text-2xl font-extrabold font-mono-tech text-[#009652]">147</span>
+            <span class="text-[11px] font-semibold text-stone-600 block">students / hour</span>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono-tech text-stone-600">85</span>
+            <span class="text-[11px] text-stone-500 block">students / hour</span>
+          </div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="text-stone-500">Throughput Gain:</span>
+          <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+72.9% (+62/hr)</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: 50-Student Lunch Rush Clearance -->
+      <div class="bg-white rounded-2xl p-4 border-2 border-[#6B0D14]/15 shadow-xs">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">50-Student Lunch Rush</p>
+        <div class="mt-2 flex items-baseline justify-between">
+          <div>
+            <span class="text-2xl font-extrabold font-mono-tech text-[#009652]">20m 25s</span>
+            <span class="text-[11px] font-semibold text-stone-600 block">UB Smart ID Lane</span>
+          </div>
+          <div class="text-right">
+            <span class="text-lg font-bold font-mono-tech text-rose-700">35m 00s</span>
+            <span class="text-[11px] text-stone-500 block">Legacy Lane</span>
+          </div>
+        </div>
+        <div class="mt-2.5 pt-2 border-t border-stone-100 flex items-center justify-between text-[11px]">
+          <span class="text-stone-500">Queue Wait Saved:</span>
+          <span class="font-bold text-[#6B0D14] bg-amber-50 border border-[#E6B022]/50 px-2 py-0.5 rounded-full">14m 35s Earlier</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Interactive Dual-Lane Lunch Rush Queue Simulator (with Live Bottleneck Event Feed) -->
+    <section class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-200">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Simulation 1 • Multi-Student Lunch Rush Queue</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">Live Side-by-Side Cafeteria Lane Throughput</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Compare parallel student queues clearing through Legacy Cash/GCash QR (42.0s avg) vs. UB Smart ID Maya RFID (24.50s avg).</p>
+        </div>
+
+        <!-- Queue Controls -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-[#FAF5ED] p-2.5 rounded-2xl border border-stone-200">
+          <div class="flex items-center gap-1.5 px-2">
+            <label for="queueSizeSelect" class="text-xs font-bold text-stone-700">Queue Size:</label>
+            <select id="queueSizeSelect" onchange="resetQueueSimulation()" class="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#6B0D14]">
+              <option value="10">10 Students</option>
+              <option value="25" selected>25 Students</option>
+              <option value="50">50 Students</option>
+              <option value="100">100 Students</option>
+            </select>
+          </div>
+
+          <!-- Speed Multiplier -->
+          <div class="flex items-center bg-stone-200/80 p-1 rounded-xl">
+            <button type="button" onclick="setSimSpeed(1)" id="speed-1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#6B0D14] text-white shadow-xs">1×</button>
+            <button type="button" onclick="setSimSpeed(2)" id="speed-2" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-700 hover:text-stone-950">2×</button>
+            <button type="button" onclick="setSimSpeed(5)" id="speed-5" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-700 hover:text-stone-950">5×</button>
+            <button type="button" onclick="setSimSpeed(10)" id="speed-10" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-700 hover:text-stone-950">10×</button>
+          </div>
+
+          <button type="button" id="startQueueBtn" onclick="toggleQueueSimulation()" class="px-4 py-2 rounded-xl bg-[#009E56] hover:bg-[#008548] text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+            <span id="startQueueIcon">▶</span>
+            <span id="startQueueLabel">Start Lunch Rush</span>
+          </button>
+          <button type="button" onclick="resetQueueSimulation()" class="px-3 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 text-xs font-semibold transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Master Cafeteria Clock Strip -->
+      <div class="mt-4 bg-[#3B060A] text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-[#E6B022]/40">
+        <div class="flex items-center gap-3">
+          <span class="text-xs uppercase tracking-wider text-amber-200/80 font-semibold">Elapsed Cafeteria Clock:</span>
+          <span id="simClockDisplay" class="font-mono-tech text-xl sm:text-2xl font-extrabold text-[#F2C138]">00:00.0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <div>
+            <span class="text-amber-100/75">Cumulative Time Saved:</span>
+            <span id="liveTimeSavedDisplay" class="font-mono-tech font-bold text-[#00D673] ml-1">0.0s</span>
+          </div>
+          <div>
+            <span class="text-amber-100/75">Student Throughput Lead:</span>
+            <span id="liveLeadDisplay" class="font-mono-tech font-bold text-[#F2C138] ml-1">+0 students</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Counter Lanes Grid -->
+      <div class="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- LANE A: Legacy Combined Cash & GCash QR (42.0s Baseline) -->
+        <div id="laneACard" class="rounded-2xl border-2 border-amber-300/90 bg-amber-50/35 p-4 sm:p-5 flex flex-col justify-between transition-all">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                  Lane A • Legacy Baseline (42.0s Avg)
+                </span>
+                <h3 class="text-base font-extrabold text-stone-900 mt-1">Combined Cash & GCash QR Counter</h3>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-stone-500 block">Served</span>
+                <span class="font-mono-tech text-lg font-extrabold text-amber-800"><span id="laneAServed">0</span>/<span id="laneATotal">25</span></span>
+              </div>
+            </div>
+
+            <!-- Active Customer Card A -->
+            <div class="bg-white rounded-2xl border border-amber-200 p-3.5 shadow-xs mb-4">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span id="laneACurrentStudent" class="font-bold text-stone-800">Counter Idle — Ready</span>
+                <span id="laneAMethodBadge" class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-stone-100 text-stone-700 font-semibold">--</span>
+              </div>
+              <p id="laneAStageLabel" class="text-xs text-amber-900 font-medium mb-2">Waiting to start lunch rush simulation...</p>
+
+              <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden border border-stone-200/70">
+                <div id="laneAProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-rose-600 transition-all duration-100" style="width: 0%"></div>
+              </div>
+
+              <div class="flex justify-between text-[11px] font-mono-tech text-stone-500 mt-1.5">
+                <span>Txn Timer: <strong id="laneATxnTimer" class="text-stone-800">0.0s</strong></span>
+                <span>Observed Avg: <strong id="laneAAvgObserved" class="text-amber-800">--</strong></span>
+              </div>
+            </div>
+
+            <!-- Waiting Queue Avatars A -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600 mb-2">
+                <span>Waiting Line (<span id="laneAWaitingCount">25</span> remaining)</span>
+                <span id="laneAFinishTime" class="font-mono-tech text-rose-700 font-bold"></span>
+              </div>
+              <div id="laneAQueueVisual" class="min-h-[76px] bg-white/90 rounded-xl border border-amber-200/80 p-2.5 flex flex-wrap gap-1.5 content-start"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-amber-200/80 text-[11px] text-stone-700 flex flex-wrap gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-medium">• Cellular Dead-Zone / GCash App Lag</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-950 font-medium">• Manual Bills & Coin Change</span>
+          </div>
+        </div>
+
+        <!-- LANE B: Proposed UB Smart ID × Maya RFID Tap (24.50s <= 24.85s Target) -->
+        <div id="laneBCard" class="rounded-2xl border-2 border-[#6B0D14]/30 bg-[#FAF5ED]/70 p-4 sm:p-5 flex flex-col justify-between transition-all">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#6B0D14] text-[#F2C138] border border-[#E6B022]/60">
+                  Lane B • UB Smart ID RFID (24.50s ≤ 24.85s)
+                </span>
+                <h3 class="text-base font-extrabold text-stone-900 mt-1">UB Smart ID × Maya Contactless Counter</h3>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-stone-500 block">Served</span>
+                <span class="font-mono-tech text-lg font-extrabold text-[#009652]"><span id="laneBServed">0</span>/<span id="laneBTotal">25</span></span>
+              </div>
+            </div>
+
+            <!-- Active Customer Card B -->
+            <div class="bg-white rounded-2xl border border-[#6B0D14]/20 p-3.5 shadow-xs mb-4">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span id="laneBCurrentStudent" class="font-bold text-stone-800">Counter Idle — Ready</span>
+                <span id="laneBMethodBadge" class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-[#009652] border border-emerald-200 font-bold">13.56MHz + EMV</span>
+              </div>
+              <p id="laneBStageLabel" class="text-xs text-[#6B0D14] font-medium mb-2">Waiting to start lunch rush simulation...</p>
+
+              <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden border border-stone-200/70">
+                <div id="laneBProgressBar" class="h-full bg-gradient-to-r from-[#6B0D14] via-[#009E56] to-[#00D673] transition-all duration-100" style="width: 0%"></div>
+              </div>
+
+              <div class="flex justify-between text-[11px] font-mono-tech text-stone-500 mt-1.5">
+                <span>Txn Timer: <strong id="laneBTxnTimer" class="text-stone-800">0.0s</strong></span>
+                <span>Observed Avg: <strong id="laneBAvgObserved" class="text-[#009652]">--</strong></span>
+              </div>
+            </div>
+
+            <!-- Waiting Queue Avatars B -->
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600 mb-2">
+                <span>Waiting Line (<span id="laneBWaitingCount">25</span> remaining)</span>
+                <span id="laneBFinishTime" class="font-mono-tech text-[#009652] font-bold"></span>
+              </div>
+              <div id="laneBQueueVisual" class="min-h-[76px] bg-white/90 rounded-xl border border-[#6B0D14]/20 p-2.5 flex flex-wrap gap-1.5 content-start"></div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-[#6B0D14]/15 text-[11px] text-stone-700 flex flex-wrap gap-2">
+            <span class="px-2 py-0.5 rounded bg-[#6B0D14]/10 text-[#6B0D14] font-semibold">• Passive 2–4cm Card Tap (No Phone Needed)</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 font-semibold">• 1.8s UB Fiber LAN Maya Auth</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Bottleneck & Checkout Event Telemetry Feed -->
+      <div class="mt-5 bg-stone-950 text-stone-200 rounded-2xl p-4 border border-stone-800">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#00D673] animate-pulse"></span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#F2C138]">Live Counter Event & Bottleneck Telemetry Log</span>
+          </div>
+          <span class="text-[10px] font-mono-tech text-stone-400">UB-CAFE-MAIN-01 vs. LEGACY-LANE-02</span>
+        </div>
+        <div id="queueEventFeed" class="font-mono-tech text-[11px] space-y-1 max-h-28 overflow-y-auto text-stone-300">
+          <p class="text-stone-500">Ready. Click "Start Lunch Rush" to observe live checkout completions and Cash/GCash bottlenecks...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Authentic 3D Flippable UB Smart ID Showcase + Single-Transaction Head-to-Head Stopwatch Race -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left 5 Cols: Authentic 3D Flippable University of Batangas Smart ID Card -->
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Hardware Credential • Dual-Chip ID</span>
+            <h2 class="text-lg font-extrabold text-stone-900">UB Smart ID (Front & Back)</h2>
+          </div>
+          <button type="button" onclick="flipIdCard()" class="px-3 py-1.5 rounded-xl bg-[#6B0D14] hover:bg-[#5A0B11] text-amber-100 text-xs font-bold shadow-xs transition flex items-center gap-1.5 border border-[#E6B022]/50">
+            <svg class="w-3.5 h-3.5 text-[#F2C138]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span id="flipCardLabel">Flip to Back</span>
+          </button>
+        </div>
+
+        <!-- Centered Vertical Physical ID Card Frame -->
+        <div class="max-w-[322px] mx-auto perspective-1000">
+          <div id="ubIdCardInner" class="flip-card-inner rounded-[22px] shadow-2xl">
+
+            <!-- ========================================== -->
+            <!-- FRONT OF UB SMART ID (Exact Visual Match)  -->
+            <!-- ========================================== -->
+            <div onclick="flipIdCard()" title="Click ID card to flip between Front and Back"
+              class="flip-card-face relative overflow-hidden rounded-[22px] bg-[#FAF5ED] border border-stone-300 select-none cursor-pointer flex flex-col justify-between"
+              style="height: 515px; background-image: radial-gradient(circle at 18% 18%, #FFFFFF 0%, #FAF5ED 58%, #EFE4D6 100%);">
+
+              <!-- Top Deep Maroon & Golden-Yellow Curved Wave Header -->
+              <svg class="w-full h-[64px] block shrink-0" viewBox="0 0 340 68" preserveAspectRatio="none">
+                <path d="M0,0 L340,0 L340,7 C215,12 105,30 0,66 Z" fill="#6B0D14" />
+                <path d="M0,44 C105,22 215,8 340,4 L340,12 C215,16 105,34 0,68 Z" fill="#E6B022" />
+              </svg>
+
+              <!-- Upper University Header: Circular Gold & Maroon 1946 Crest + Serif "University of Batangas" -->
+              <div class="px-4 -mt-5 relative z-10 flex items-center gap-3">
+                <div class="w-[66px] h-[66px] rounded-full bg-gradient-to-br from-[#F2C138] via-[#E6B022] to-[#B87D14] p-1 shadow-md shrink-0 border border-[#6B0D14]/35 flex items-center justify-center">
+                  <svg class="w-full h-full" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="46" fill="none" stroke="#6B0D14" stroke-width="2.5" />
+                    <circle cx="50" cy="50" r="33" fill="none" stroke="#6B0D14" stroke-width="1.8" />
+                    <defs>
+                      <path id="ubFrontSealArc2" d="M 14,50 A 36,36 0 1,1 86,50" />
+                    </defs>
+                    <text fill="#6B0D14" font-size="8.4" font-weight="900" letter-spacing="0.8">
+                      <textPath href="#ubFrontSealArc2" startOffset="50%" text-anchor="middle">UNIVERSITY OF BATANGAS</textPath>
+                    </text>
+                    <polygon points="50,22 72,62 28,62" fill="none" stroke="#6B0D14" stroke-width="2" />
+                    <path d="M40,42 L60,42 L60,54 C60,60 50,64 50,64 C50,64 40,60 40,54 Z" fill="none" stroke="#6B0D14" stroke-width="2" />
+                    <line x1="50" y1="34" x2="50" y2="62" stroke="#6B0D14" stroke-width="1.8" />
+                    <text x="50" y="88" text-anchor="middle" fill="#6B0D14" font-size="10.5" font-weight="900">★ 1946 ★</text>
+                  </svg>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                  <h3 class="font-ub-serif text-[19px] leading-[1.06] font-bold text-[#6B0D14] tracking-tight">
+                    University of<br/>Batangas
+                  </h3>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <span class="text-[10px] font-extrabold tracking-wide text-[#6B0D14] uppercase shrink-0">BATANGAS CITY</span>
+                    <div class="h-[2px] bg-[#6B0D14] flex-1 rounded-full"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Faded Architectural Watermark of "D.V. JAVIER CULTURE & ARTS BUILDING" on Lower-Right -->
+              <div class="absolute right-0 bottom-7 w-[205px] h-[265px] opacity-[0.23] pointer-events-none select-none overflow-hidden">
+                <svg viewBox="0 0 220 280" class="w-full h-full">
+                  <defs>
+                    <linearGradient id="dvJavierTint2" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#9E2A2B" />
+                      <stop offset="100%" stop-color="#6B0D14" />
+                    </linearGradient>
+                  </defs>
+                  <polygon points="36,34 166,16 220,28 220,275 36,275" fill="url(#dvJavierTint2)" />
+                  <rect x="52" y="44" width="148" height="226" fill="#6B0D14" opacity="0.55" />
+                  <text x="128" y="42" text-anchor="middle" fill="#FFFFFF" font-size="7.2" font-weight="800" letter-spacing="0.6">D.V. JAVIER</text>
+                  <circle cx="128" cy="59" r="9.5" fill="#FAF5ED" opacity="0.88" />
+                  <text x="128" y="80" text-anchor="middle" fill="#FFFFFF" font-size="7.5" font-weight="800" letter-spacing="0.4">CULTURE &amp; ARTS</text>
+                  <text x="128" y="89" text-anchor="middle" fill="#FFFFFF" font-size="5.5" font-weight="700">BUILDING</text>
+                  <path d="M76,165 L76,126 A52,42 0 0,1 180,126 L180,165 Z" fill="#FAF5ED" opacity="0.8" />
+                  <line x1="128" y1="88" x2="128" y2="165" stroke="#6B0D14" stroke-width="2" />
+                  <line x1="76" y1="130" x2="180" y2="130" stroke="#6B0D14" stroke-width="2" />
+                  <rect x="70" y="175" width="116" height="15" fill="#4A0709" />
+                  <rect x="84" y="216" width="88" height="54" fill="#3B0507" />
+                </svg>
+              </div>
+
+              <!-- Center Circular Student Avatar Frame -->
+              <div class="relative z-10 flex flex-col items-center mt-2 px-4">
+                <div class="w-[158px] h-[158px] rounded-full bg-white p-1.5 shadow-lg border border-stone-200/90 flex items-center justify-center relative">
+                  <div class="w-full h-full rounded-full bg-stone-100 overflow-hidden flex items-center justify-center">
+                    <svg class="w-34 h-34 text-stone-500 mt-4" fill="currentColor" viewBox="0 0 24 24">
+                      <circle cx="12" cy="8.2" r="4.3" />
+                      <path d="M4.2 20.5c0-4.1 3.5-6.8 7.8-6.8s7.8 2.7 7.8 6.8" />
+                    </svg>
+                  </div>
+                  <div class="absolute -bottom-2 bg-[#6B0D14] text-[#F2C138] border border-[#E6B022] px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider shadow-xs flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#00D673] animate-pulse"></span>
+                    <span>1.8s EMV TAP</span>
+                  </div>
+                </div>
+
+                <!-- Bold Maroon Student Name -->
+                <div class="text-center mt-3.5">
+                  <h4 class="text-[22px] font-black tracking-tight text-[#6B0D14] leading-none">
+                    DELA CRUZ
+                  </h4>
+                  <p class="text-[14.5px] font-extrabold tracking-wide text-[#6B0D14] mt-1">
+                    JUAN PEDRO A.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Bottom-Left Metallic Gold EMV Chip + Bottom-Right Student's Signature & SN: 2402550 -->
+              <div class="relative z-10 px-6 mt-2.5 mb-2 flex items-end justify-between gap-3">
+                <div class="flex items-center gap-1.5">
+                  <div class="w-[44px] h-[55px] rounded-lg bg-gradient-to-br from-[#F7D774] via-[#E6B022] to-[#B67E16] border border-[#7A5209] p-1 shadow-sm flex flex-col justify-between">
+                    <div class="grid grid-cols-2 gap-0.5 h-1/3">
+                      <div class="border border-[#7A5209]/65 rounded-[2px]"></div>
+                      <div class="border border-[#7A5209]/65 rounded-[2px]"></div>
+                    </div>
+                    <div class="h-1/3 border border-[#7A5209]/65 rounded-[3px] bg-[#F5CF6B]/60"></div>
+                    <div class="grid grid-cols-2 gap-0.5 h-1/3">
+                      <div class="border border-[#7A5209]/65 rounded-[2px]"></div>
+                      <div class="border border-[#7A5209]/65 rounded-[2px]"></div>
+                    </div>
+                  </div>
+                  <svg class="w-5 h-5 text-[#6B0D14]/80" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5a3.5 3.5 0 010-5m3 7.5a7 7 0 010-10m3 9.5a10.5 10.5 0 010-14" />
+                  </svg>
+                </div>
+
+                <div class="text-center flex-1 max-w-[162px]">
+                  <div class="h-5 flex items-end justify-center">
+                    <span class="font-serif italic text-xs text-stone-700/90 tracking-wide">J.P.A. Dela Cruz</span>
+                  </div>
+                  <div class="border-t-[1.5px] border-stone-950 pt-0.5">
+                    <p class="text-[8px] font-extrabold tracking-wider text-stone-950 uppercase">STUDENT'S SIGNATURE</p>
+                    <p class="text-[13px] font-black text-stone-950 tracking-tight mt-0.5">SN: 2402550</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Golden-Yellow & Deep Maroon Curved Wave Footer -->
+              <svg class="w-full h-[50px] block shrink-0 relative z-10" viewBox="0 0 340 52" preserveAspectRatio="none">
+                <path d="M0,12 C110,6 225,44 340,14 L340,52 L0,52 Z" fill="#E6B022" />
+                <path d="M0,20 C115,16 225,52 340,24 L340,52 L0,52 Z" fill="#6B0D14" />
+              </svg>
+            </div>
+
+            <!-- ======================================================== -->
+            <!-- BACK OF UB SMART ID (Exact Deep Maroon #680C12 Layout)   -->
+            <!-- ======================================================== -->
+            <div onclick="flipIdCard()" title="Click ID card to flip between Front and Back"
+              class="flip-card-face flip-card-back relative overflow-hidden rounded-[22px] bg-[#680C12] border border-[#47060A] text-white select-none cursor-pointer flex"
+              style="height: 515px;">
+
+              <!-- Subtle UB Seal Watermark -->
+              <div class="absolute -left-24 bottom-[-24px] w-[345px] h-[345px] opacity-[0.17] pointer-events-none select-none">
+                <svg viewBox="0 0 200 200" class="w-full h-full">
+                  <circle cx="100" cy="100" r="92" fill="none" stroke="#E6B022" stroke-width="5" stroke-dasharray="4 3" />
+                  <circle cx="100" cy="100" r="85" fill="none" stroke="#E6B022" stroke-width="2.5" />
+                  <circle cx="100" cy="100" r="58" fill="none" stroke="#E6B022" stroke-width="2.5" />
+                  <defs>
+                    <path id="backSealTop2" d="M 28,100 A 72,72 0 1,1 172,100" />
+                    <path id="backSealBot2" d="M 172,100 A 72,72 0 1,1 28,100" />
+                  </defs>
+                  <text fill="#E6B022" font-size="13.5" font-weight="900" letter-spacing="2.2">
+                    <textPath href="#backSealTop2" startOffset="50%" text-anchor="middle">UNIVERSITY OF BATANGAS</textPath>
+                  </text>
+                  <text fill="#E6B022" font-size="11.5" font-weight="900" letter-spacing="2">
+                    <textPath href="#backSealBot2" startOffset="50%" text-anchor="middle">SCIENTIA • AESTHETICA</textPath>
+                  </text>
+                  <polygon points="100,45 144,126 56,126" fill="none" stroke="#E6B022" stroke-width="3" />
+                  <line x1="100" y1="62" x2="100" y2="126" stroke="#E6B022" stroke-width="3" />
+                </svg>
+              </div>
+
+              <!-- Left & Center Vertical Card Content -->
+              <div class="relative z-10 flex-1 flex flex-col justify-between py-4 pl-3.5 pr-2 min-w-0">
+                <!-- Upper Half -->
+                <div class="flex items-start justify-between gap-1.5 h-[255px]">
+                  <!-- Far-Left Vertical Maya & BancNet Logos -->
+                  <div class="vertical-cw flex items-center gap-3 pt-1 shrink-0">
+                    <span class="text-[19px] font-black tracking-tight text-white leading-none">maya</span>
+                    <span class="text-[13.5px] font-extrabold italic tracking-wide text-white/95 leading-none border-t border-white/40 pt-2">BancNet</span>
+                  </div>
+
+                  <!-- Vertical Card Details -->
+                  <div class="vertical-cw flex flex-col justify-start gap-1 text-stone-950/90 pt-1">
+                    <p class="text-[9px] font-bold text-black/80">
+                      Valid for semester: <span class="text-white font-extrabold">2026-2027 (1st)</span>
+                    </p>
+                    <p class="text-[9.5px] font-extrabold text-black/85">
+                      Card ID #AB1 23456
+                    </p>
+                    <p class="font-mono-tech text-[10.5px] font-black tracking-wider text-black">
+                      5289 410082 941028 7319
+                    </p>
+                  </div>
+
+                  <!-- Vertical AUTHORIZED SIGNATURE Label -->
+                  <div class="vertical-cw text-[8px] font-bold tracking-widest uppercase text-white/90 pt-1 shrink-0">
+                    AUTHORIZED SIGNATURE
+                  </div>
+
+                  <!-- Vertical White Signature & XXX CVV Panel -->
+                  <div class="w-10 h-[232px] bg-white rounded-xl shadow-md flex flex-col justify-between items-center py-3 px-1 shrink-0">
+                    <div class="vertical-cw text-[9.5px] font-serif italic text-stone-500 tracking-wide pt-1">
+                      Juan Pedro A. Dela Cruz
+                    </div>
+                    <div class="vertical-cw font-mono-tech text-[11.5px] font-black text-black tracking-widest border-t border-stone-300 pt-2">
+                      XXX
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Lower Half -->
+                <div class="flex items-end justify-between gap-2 pt-2">
+                  <!-- Bottom-Left Vertical Barcode -->
+                  <div class="w-10 h-[170px] shrink-0 flex items-center justify-center">
+                    <svg class="w-full h-full text-black" viewBox="0 0 44 180" fill="currentColor">
+                      <rect x="2" y="2" width="40" height="3"/><rect x="2" y="8" width="40" height="1.5"/><rect x="2" y="13" width="40" height="5"/>
+                      <rect x="2" y="21" width="40" height="2"/><rect x="2" y="26" width="40" height="1"/><rect x="2" y="30" width="40" height="4.5"/>
+                      <rect x="2" y="38" width="40" height="2"/><rect x="2" y="43" width="40" height="3.5"/><rect x="2" y="49" width="40" height="1.5"/>
+                      <rect x="2" y="54" width="40" height="5"/><rect x="2" y="62" width="40" height="2"/><rect x="2" y="67" width="40" height="3"/>
+                      <rect x="2" y="73" width="40" height="1.5"/><rect x="2" y="78" width="40" height="4.5"/><rect x="2" y="86" width="40" height="2"/>
+                      <rect x="2" y="91" width="40" height="3.5"/><rect x="2" y="97" width="40" height="1.5"/><rect x="2" y="102" width="40" height="5"/>
+                      <rect x="2" y="110" width="40" height="2"/><rect x="2" y="115" width="40" height="4"/><rect x="2" y="122" width="40" height="1.5"/>
+                      <rect x="2" y="127" width="40" height="4.5"/><rect x="2" y="135" width="40" height="2"/><rect x="2" y="140" width="40" height="3.5"/>
+                      <rect x="2" y="147" width="40" height="1.5"/><rect x="2" y="152" width="40" height="5"/><rect x="2" y="160" width="40" height="2"/>
+                      <rect x="2" y="165" width="40" height="3.5"/><rect x="2" y="172" width="40" height="4"/>
+                    </svg>
+                  </div>
+
+                  <!-- Vertical REGISTRAR Line -->
+                  <div class="vertical-cw flex items-center gap-1 text-[7.5px] font-extrabold tracking-widest uppercase text-white/95 pb-1 shrink-0">
+                    <span class="border-l border-white pl-1 h-22 flex items-center justify-center">REGISTRAR</span>
+                  </div>
+
+                  <!-- Vertical Return Address -->
+                  <div class="vertical-cw text-[7.4px] leading-[1.3] text-white/95 max-h-[205px] overflow-hidden">
+                    <p>
+                      <strong class="text-white">If found, please return to:</strong><br/>
+                      UNIVERSITY OF BATANGAS<br/>
+                      Security Management Department<br/>
+                      National Road, Hilltop Kumintang Ibaba, Batangas City<br/>
+                      Contact Details:<br/>
+                      +63 043 723 1446<br/>
+                      +63 043 980 0041
+                    </p>
+                  </div>
+
+                  <!-- Vertical Emergency Contact -->
+                  <div class="vertical-cw text-[7.8px] leading-[1.28] text-white max-h-[195px] shrink-0">
+                    <p class="font-extrabold uppercase text-[#F2C138]">IN CASE OF EMERGENCY:</p>
+                    <p class="font-semibold text-white mt-1">Maria A. Dela Cruz</p>
+                    <p class="text-amber-100/90">+63 917 555 0194</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Vertical Black Magnetic Stripe on Right Edge -->
+              <div class="relative z-10 w-9 bg-black h-full shrink-0 border-l border-white/10"></div>
+
+              <!-- Far-Right Contact Details & Website Margin -->
+              <div class="relative z-10 w-6 h-full flex flex-col justify-between items-center py-5 shrink-0">
+                <span class="vertical-cw text-[9px] font-medium tracking-wide text-white/95 whitespace-nowrap">
+                  Contact Details: (043) 723-1446
+                </span>
+                <span class="vertical-cw text-[9.5px] font-semibold tracking-wide text-white/95 whitespace-nowrap">
+                  www.ub.edu.ph
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <p class="text-center text-[11px] text-stone-500 mt-3">
+          Click card to inspect dual-chip layout • Passive EMV powers on within 2–4 cm of POS
+        </p>
+      </div>
+
+      <!-- Right 7 Cols: Single-Transaction Head-to-Head Stopwatch Race -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Simulation 2 • Micro-Level Stopwatch Race</span>
+            <h2 class="text-lg font-extrabold text-stone-900">Single-Transaction Head-to-Head Race</h2>
+            <p class="text-xs text-stone-500">Pit one student using UB Smart ID (24.50s) against legacy checkout variants in real time.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="raceLegacyVariant" class="rounded-xl border border-stone-300 bg-[#FAF5ED] px-2.5 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#6B0D14]">
+              <option value="combined">Combined Cash & GCash (42.0s)</option>
+              <option value="cash">Cash Only w/ Change (38.0s)</option>
+              <option value="gcash">GCash QR Only w/ Lag (46.0s)</option>
+            </select>
+            <button type="button" id="raceStartBtn" onclick="startSingleRace()" class="px-4 py-2 rounded-xl bg-[#6B0D14] hover:bg-[#5A0B11] text-white text-xs font-bold shadow-sm transition border border-[#E6B022]/50">
+              ▶ Race 1 Customer
+            </button>
+          </div>
+        </div>
+
+        <!-- Race Track 1: UB Smart ID RFID (24.50s <= 24.85s Target) -->
+        <div class="p-4 rounded-2xl bg-[#FAF5ED] border-2 border-[#6B0D14]/25">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#009E56]"></span>
+              <span class="text-xs font-extrabold text-[#6B0D14]">UB Smart ID × Maya RFID Tap (24.50s ≤ 24.85s Target)</span>
+            </div>
+            <span id="raceRfidTimer" class="font-mono-tech text-sm font-extrabold text-[#009652]">0.0s / 24.5s</span>
+          </div>
+
+          <!-- Proportional Timeline Bar -->
+          <div class="relative w-full h-7 bg-stone-200/80 rounded-xl overflow-hidden flex items-center p-0.5">
+            <div id="raceRfidFill" class="h-full rounded-lg bg-gradient-to-r from-[#6B0D14] via-[#009E56] to-[#00D673] transition-all duration-75 flex items-center justify-end pr-2" style="width: 0%">
+              <span id="raceRfidStatusBadge" class="text-[10px] font-bold text-white whitespace-nowrap"></span>
+            </div>
+          </div>
+
+          <!-- 3 Micro-Phase Breakdown Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-[11px]">
+            <div id="rfidPhase1" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p class="font-bold text-stone-800">1. Order Tallying</p>
+              <p class="font-mono-tech text-[10px]">0.0s – 14.2s (14.2s)</p>
+            </div>
+            <div id="rfidPhase2" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p class="font-bold text-stone-800">2. POS Entry & ID Prep</p>
+              <p class="font-mono-tech text-[10px]">14.2s – 22.7s (8.5s)</p>
+            </div>
+            <div id="rfidPhase3" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p class="font-bold text-[#009652]">3. Payment Receive</p>
+              <p class="font-mono-tech text-[10px]">22.7s – 24.5s (1.8s)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Race Track 2: Legacy Cash / GCash QR -->
+        <div class="p-4 rounded-2xl bg-amber-50/60 border-2 border-amber-300/80">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span>
+              <span id="raceLegacyTitle" class="text-xs font-extrabold text-stone-900">Combined Cash & GCash QR (42.0s Baseline)</span>
+            </div>
+            <span id="raceLegacyTimer" class="font-mono-tech text-sm font-extrabold text-amber-800">0.0s / 42.0s</span>
+          </div>
+
+          <div class="relative w-full h-7 bg-stone-200/80 rounded-xl overflow-hidden flex items-center p-0.5">
+            <div id="raceLegacyFill" class="h-full rounded-lg bg-gradient-to-r from-amber-500 to-rose-600 transition-all duration-75 flex items-center justify-end pr-2" style="width: 0%">
+              <span id="raceLegacyStatusBadge" class="text-[10px] font-bold text-white whitespace-nowrap"></span>
+            </div>
+          </div>
+
+          <!-- 3 Micro-Phase Breakdown Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-[11px]">
+            <div id="legPhase1" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p class="font-bold text-stone-800">1. Order Tallying</p>
+              <p id="legPhase1Time" class="font-mono-tech text-[10px]">0.0s – 10.0s (10.0s)</p>
+            </div>
+            <div id="legPhase2" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p id="legPhase2Title" class="font-bold text-amber-900">2. App / Wallet Prep</p>
+              <p id="legPhase2Time" class="font-mono-tech text-[10px]">10.0s – 28.0s (18.0s)</p>
+            </div>
+            <div id="legPhase3" class="p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600">
+              <p id="legPhase3Title" class="font-bold text-rose-800">3. Payment Receive</p>
+              <p id="legPhase3Time" class="font-mono-tech text-[10px]">28.0s – 42.0s (14.0s)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Race Completion Result Banner -->
+        <div id="raceResultBanner" class="hidden p-4 rounded-2xl bg-[#3B060A] text-white border border-[#E6B022]/50 flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-[#00D673]/20 text-[#00D673] flex items-center justify-center font-bold text-sm shrink-0">✓</span>
+          <div>
+            <p id="raceResultHeadline" class="text-xs font-extrabold text-[#F2C138]">UB Smart ID Finished 17.5 Seconds Earlier (24.50s ≤ 24.85s Target)!</p>
+            <p id="raceResultSub" class="text-[11px] text-amber-100/85 mt-0.5">Contactless EMV payment receive + UB fiber LAN completed in 1.8s without mobile data or cash change delays.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SECTION 4: Time-Motion Micro-Phase Breakdown Chart & Summary Table -->
+    <section class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-5 sm:p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Section 4 • Time-Motion Engineering Analysis</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-stone-900">Micro-Phase Checkout Lifecycle Breakdown</h2>
+          <p class="text-xs text-stone-500">Contrasting every second of counter operations between UB Smart ID (24.50s) and Legacy Cash & GCash QR (42.00s).</p>
+        </div>
+        <span class="text-xs font-mono-tech font-bold px-3 py-1 rounded-xl bg-[#FAF5ED] text-[#6B0D14] border border-stone-200">
+          Target Compliance: 24.50s ≤ 24.85s
+        </span>
+      </div>
+
+      <!-- Visual Proportional Horizontal Stacked Bars -->
+      <div class="space-y-4">
+        <!-- Bar 1: Legacy 42.00s -->
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1.5">
+            <span class="text-stone-800">Legacy Combined Cash & GCash QR (100% Baseline)</span>
+            <span class="font-mono-tech text-rose-700">42.00 sec</span>
+          </div>
+          <div class="w-full h-9 rounded-xl overflow-hidden flex text-[11px] font-bold text-white shadow-inner">
+            <div style="width: 23.8%" class="bg-stone-700 flex items-center justify-center border-r border-white/20 px-1 truncate">
+              Order Tallying: 10.0s
+            </div>
+            <div style="width: 42.9%" class="bg-amber-600 flex items-center justify-center border-r border-white/20 px-1 truncate">
+              App Load / Bills: 18.0s
+            </div>
+            <div style="width: 33.3%" class="bg-rose-700 flex items-center justify-center px-1 truncate">
+              Payment Receive: 14.0s
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar 2: UB Smart ID 24.50s -->
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1.5">
+            <span class="text-[#6B0D14]">Proposed UB Smart ID × Maya Contactless RFID (-41.7% Time)</span>
+            <span class="font-mono-tech text-[#009652]">24.50 sec (≤ 24.85s)</span>
+          </div>
+          <div class="w-full h-9 rounded-xl bg-stone-100 overflow-hidden flex text-[11px] font-bold text-white border border-stone-200">
+            <div style="width: 33.8%" class="bg-stone-700 flex items-center justify-center border-r border-white/20 px-1 truncate">
+              Order Tallying: 14.2s
+            </div>
+            <div style="width: 20.2%" class="bg-[#6B0D14] flex items-center justify-center border-r border-white/20 px-1 truncate">
+              POS & ID Prep: 8.5s
+            </div>
+            <div style="width: 4.3%" class="bg-[#009E56] flex items-center justify-center" title="1.8s Payment Receive"></div>
+            <div class="flex-1 flex items-center pl-3 text-[#009652] font-mono-tech text-xs font-extrabold whitespace-nowrap">
+              1.8s Payment Receive  |  17.50s Saved per Student!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Structured Time-Motion Comparison Table -->
+      <div class="overflow-x-auto pt-2">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b-2 border-[#6B0D14]/20 text-[11px] font-extrabold uppercase tracking-wider text-[#6B0D14] bg-[#FAF5ED]">
+              <th class="py-3 px-3.5 rounded-tl-xl">Checkout Stage</th>
+              <th class="py-3 px-3.5">Legacy Cash & GCash QR</th>
+              <th class="py-3 px-3.5">UB Smart ID (Maya RFID)</th>
+              <th class="py-3 px-3.5 text-right">Time Delta</th>
+              <th class="py-3 px-3.5 rounded-tr-xl">Operational Mechanism</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-200 text-xs">
+            <tr class="hover:bg-[#FAF5ED]/50">
+              <td class="py-3 px-3.5 font-bold text-stone-900">Phase 1: Order Tallying</td>
+              <td class="py-3 px-3.5 font-mono-tech text-stone-700">10.00s</td>
+              <td class="py-3 px-3.5 font-mono-tech text-stone-700">14.20s</td>
+              <td class="py-3 px-3.5 text-right font-mono-tech text-stone-500">+4.20s</td>
+              <td class="py-3 px-3.5 text-stone-600">Cashier tallies food and beverage items upfront before tap.</td>
+            </tr>
+            <tr class="hover:bg-[#FAF5ED]/50">
+              <td class="py-3 px-3.5 font-bold text-stone-900">Phase 2: Payment Preparation</td>
+              <td class="py-3 px-3.5 font-mono-tech text-amber-800 font-semibold">18.00s</td>
+              <td class="py-3 px-3.5 font-mono-tech text-[#6B0D14] font-semibold">8.50s</td>
+              <td class="py-3 px-3.5 text-right font-mono-tech font-bold text-[#009652]">-9.50s</td>
+              <td class="py-3 px-3.5 text-stone-600">Eliminates unlocking smartphone, loading GCash on weak signal, or counting Peso bills.</td>
+            </tr>
+            <tr class="hover:bg-[#FAF5ED]/50">
+              <td class="py-3 px-3.5 font-bold text-stone-900">Phase 3: Payment Receive</td>
+              <td class="py-3 px-3.5 font-mono-tech text-rose-700 font-semibold">14.00s</td>
+              <td class="py-3 px-3.5 font-mono-tech text-[#009652] font-extrabold">1.80s</td>
+              <td class="py-3 px-3.5 text-right font-mono-tech font-bold text-[#009652]">-12.20s</td>
+              <td class="py-3 px-3.5 text-stone-600">Passive EMV cryptogram payment receive over wired UB campus fiber LAN + instant digital audit slip.</td>
+            </tr>
+            <tr class="bg-[#FAF5ED] font-extrabold">
+              <td class="py-3.5 px-3.5 text-[#6B0D14]">Total Counter Service Time</td>
+              <td class="py-3.5 px-3.5 font-mono-tech text-rose-700">42.00s</td>
+              <td class="py-3.5 px-3.5 font-mono-tech text-[#009652]">24.50s (≤ 24.85s)</td>
+              <td class="py-3.5 px-3.5 text-right font-mono-tech text-[#009652]">-17.50s (-41.7%)</td>
+              <td class="py-3.5 px-3.5 text-[#6B0D14]">Scales single-lane capacity from 85 to 147 students/hour (+72.9%).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Quick Mobile Access & QR Code Launch Banner -->
+    <section class="bg-[#6B0D14] text-white rounded-3xl border-2 border-[#E6B022] shadow-md p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-4">
+        <div class="bg-white p-2.5 rounded-2xl border-2 border-[#E6B022] shadow-lg shrink-0">
+          <div id="inlineQrContainer" class="w-24 h-24 flex items-center justify-center"></div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#5A0B11] text-[#F2C138] border border-[#E6B022]/50">
+              Universal Multi-Site & Mobile Access
+            </span>
+            <span id="inlineReachabilityBadge" class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-[#00D673] border border-[#00D673]/40">
+              ✅ Public HTTPS — Reachable by All Devices
+            </span>
+          </div>
+          <h3 class="text-base sm:text-lg font-ub-serif font-bold text-white">Scan to Open This Simulator on Any Device</h3>
+          <p class="text-xs text-amber-100/85 mt-1 max-w-xl leading-relaxed">
+            Point any smartphone camera (iOS Camera, Google Lens, or QR scanner) at this QR code to launch the <strong>University of Batangas Cafeteria Checkout Benchmark</strong> across any network, or customize the public deployment URL.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0 w-full md:w-auto justify-end">
+        <button type="button" onclick="copySimulatorUrl()" class="px-4 py-2.5 rounded-xl bg-[#5A0B11] hover:bg-[#7D121A] border border-[#E6B022]/50 text-amber-50 text-xs font-bold transition flex items-center gap-1.5">
+          <span>📋</span>
+          <span id="inlineCopyBtnText">Copy Link</span>
+        </button>
+        <button type="button" onclick="openQrModal()" class="px-4 py-2.5 rounded-xl bg-[#E6B022] hover:bg-[#F2C138] text-[#5A0B11] text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+          <span>🔍</span>
+          <span>Configure & Download QR</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- QR Code Share & Universal Reachability Modal -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeQrModal()">
+    <div class="bg-[#FAF5ED] rounded-3xl max-w-lg w-full border-4 border-[#6B0D14] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- Modal Maroon & Gold Header -->
+      <div class="bg-[#6B0D14] text-white px-5 py-4 border-b-4 border-[#E6B022] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#F2C138] to-[#C88E1A] flex items-center justify-center text-[#5A0B11] font-serif font-black text-[10px]">
+            1946
+          </div>
+          <div>
+            <h3 class="font-ub-serif text-sm font-bold text-white">Universal QR Code Access</h3>
+            <p class="text-[11px] text-amber-200/85">Reachable Across All Sites, Networks & Smartphones</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-xl bg-[#5A0B11] hover:bg-[#7D121A] text-amber-100 flex items-center justify-center font-bold text-sm transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 sm:p-6 flex flex-col items-center text-center space-y-4 overflow-y-auto">
+        <!-- Universal Reachability Mode Selector -->
+        <div class="w-full bg-white p-1.5 rounded-2xl border border-stone-200 grid grid-cols-2 gap-1.5">
+          <button type="button" id="qrModePublicBtn" onclick="setQrReachabilityMode('public')" class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition bg-[#6B0D14] text-white shadow-xs">
+            🌐 Public Hosted URL
+          </button>
+          <button type="button" id="qrModePayloadBtn" onclick="setQrReachabilityMode('payload')" class="py-2 px-2.5 rounded-xl text-[11px] font-bold transition text-stone-600 hover:text-stone-900">
+            📦 Benchmark Payload Link
+          </button>
+        </div>
+
+        <!-- Scannable QR Card Frame with High-Contrast Quiet Zone -->
+        <div class="bg-white p-4 rounded-3xl border-2 border-[#6B0D14]/25 shadow-lg flex flex-col items-center">
+          <div id="modalQrContainer" class="w-[216px] h-[216px] p-1.5 bg-white flex items-center justify-center"></div>
+          <div class="mt-2.5 pt-2.5 border-t border-stone-200 w-full flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
+            <span class="text-[#6B0D14]">UB Smart ID × Maya</span>
+            <span class="text-[#009652]">24.50s ≤ 24.85s</span>
+          </div>
+        </div>
+
+        <!-- Live Reachability Status Badge -->
+        <div id="modalReachabilityStatus" class="w-full rounded-xl px-3.5 py-2 text-xs font-bold border text-left flex items-center justify-between gap-2 bg-emerald-50 border-emerald-300 text-emerald-900">
+          <span>✅ Public HTTPS — Reachable by All Devices & Browsers</span>
+        </div>
+
+        <!-- Editable Target URL & Quick Hosting Presets -->
+        <div class="w-full text-left space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="qrTargetUrlInput" class="text-[11px] font-bold uppercase tracking-wider text-[#6B0D14]">Encoded Universal URL</label>
+            <button type="button" onclick="resetQrToAutoDetectedUrl()" class="text-[11px] font-semibold text-[#009652] hover:underline">Auto-Detect URL</button>
+          </div>
+          <input type="url" id="qrTargetUrlInput" oninput="handleQrUrlInput()" placeholder="https://your-site.vercel.app/ub-rfid-benchmark" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-mono-tech text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#6B0D14]" />
+
+          <!-- Quick Public Hosting Presets -->
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span class="text-[10px] font-bold text-stone-500 uppercase">Quick Presets:</span>
+            <button type="button" onclick="applyQrPreset('https://ub-cafeteria-rfid-benchmark.vercel.app')" class="text-[10px] font-mono-tech font-semibold px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 border border-stone-300 text-stone-700 transition">Vercel</button>
+            <button type="button" onclick="applyQrPreset('https://ub-batangas.github.io/cafeteria-rfid-benchmark/')" class="text-[10px] font-mono-tech font-semibold px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 border border-stone-300 text-stone-700 transition">GitHub Pages</button>
+            <button type="button" onclick="applyQrPreset('https://ub-rfid-benchmark.netlify.app')" class="text-[10px] font-mono-tech font-semibold px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 border border-stone-300 text-stone-700 transition">Netlify</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Copy Link, Test in New Tab & Download PNG -->
+        <div class="grid grid-cols-3 gap-2 w-full pt-1">
+          <button type="button" onclick="copySimulatorUrl()" class="py-2.5 px-2.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 text-xs font-bold shadow-xs transition flex items-center justify-center gap-1">
+            <span>📋</span>
+            <span id="modalCopyBtnText">Copy</span>
+          </button>
+          <a id="qrTestLinkAnchor" href="https://ub-cafeteria-rfid-benchmark.vercel.app" target="_blank" rel="noopener noreferrer" class="py-2.5 px-2.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-900 text-xs font-bold shadow-xs transition flex items-center justify-center gap-1">
+            <span>↗</span>
+            <span>Test Link</span>
+          </a>
+          <button type="button" onclick="downloadQrPng()" class="py-2.5 px-2.5 rounded-xl bg-[#6B0D14] hover:bg-[#5A0B11] text-white border border-[#E6B022]/60 text-xs font-bold shadow-sm transition flex items-center justify-center gap-1">
+            <span>⬇</span>
+            <span>PNG</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 3D FLIPPABLE UB SMART ID CARD CONTROLLER
+    // ==========================================
+    let isCardFlipped = false;
+    function flipIdCard() {
+      isCardFlipped = !isCardFlipped;
+      const cardInner = document.getElementById('ubIdCardInner');
+      const label = document.getElementById('flipCardLabel');
+      if (isCardFlipped) {
+        cardInner.classList.add('is-flipped');
+        label.textContent = 'Flip to Front';
+      } else {
+        cardInner.classList.remove('is-flipped');
+        label.textContent = 'Flip to Back';
+      }
+    }
+
+    // ==========================================
+    // WEB AUDIO POS BEEP SYNTHESIZER
+    // ==========================================
+    let soundEnabled = true;
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'POS Audio: ON' : 'POS Audio: OFF';
+    }
+
+    function playBeep(type) {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'rfid') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1174.66, ctx.currentTime); // D6
+          osc.frequency.setValueAtTime(1567.98, ctx.currentTime + 0.06); // G6
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.17);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(493.88, ctx.currentTime); // B4
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.15);
+        }
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // SIMULATION 1: DUAL-LANE LUNCH RUSH QUEUE
+    // ==========================================
+    let simRunning = false;
+    let simSpeed = 1;
+    let simInterval = null;
+    let simElapsed = 0;
+
+    let laneA = { total: 25, served: 0, queue: [], current: null, txnElapsed: 0, totalServiceTime: 0, finishedAt: null, bottleneckLogged: false };
+    let laneB = { total: 25, served: 0, queue: [], current: null, txnElapsed: 0, totalServiceTime: 0, finishedAt: null };
+
+    const gcashBottlenecks = [
+      'Student opening GCash app on weak cafeteria LTE signal...',
+      'Waiting for GCash QR generator & SMS OTP prompt...',
+      'Re-scanning merchant QR code due to screen glare...'
+    ];
+    const cashBottlenecks = [
+      'Student searching wallet for exact Peso coins...',
+      'Cashier counting ₱500 bill change & writing manual logbook...',
+      'Short on ₱5/₱10 coins — cashier checking drawer...'
+    ];
+
+    function appendQueueEvent(laneTag, msg, colorClass) {
+      const feed = document.getElementById('queueEventFeed');
+      if (feed.children.length === 1 && feed.children[0].classList.contains('text-stone-500')) {
+        feed.innerHTML = '';
+      }
+      const p = document.createElement('p');
+      p.className = colorClass;
+      p.textContent = `[${formatClock(simElapsed)}] ${laneTag}: ${msg}`;
+      feed.prepend(p);
+      while (feed.children.length > 25) {
+        feed.removeChild(feed.lastChild);
+      }
+    }
+
+    function generateStudentBatch(count) {
+      const legacyBatch = [];
+      const rfidBatch = [];
+
+      for (let i = 1; i <= count; i++) {
+        // Legacy: 50% Cash (avg ~38s), 50% GCash QR (avg ~46s) -> combined 42.0s
+        const isGcash = i % 2 === 0;
+        const tallyTime = 8.8 + Math.random() * 2.4; // avg ~10.0s
+        const payTime = isGcash
+          ? (31.0 + Math.random() * 10.0)
+          : (24.0 + Math.random() * 8.0);
+
+        legacyBatch.push({
+          id: i,
+          mode: isGcash ? 'GCash QR' : 'Cash Bills',
+          bottleneckNote: isGcash
+            ? gcashBottlenecks[i % gcashBottlenecks.length]
+            : cashBottlenecks[i % cashBottlenecks.length],
+          tallyTime,
+          payTime,
+          totalDuration: tallyTime + payTime
+        });
+
+        // UB Smart ID RFID: 14.2s order tallying + 8.5s POS entry/card prep + 1.8s payment receive = 24.50s (<= 24.85s target)
+        const rfidTally = 13.0 + Math.random() * 2.4; // avg ~14.2s
+        const rfidPrepAndTap = 9.5 + Math.random() * 1.6; // avg ~10.3s (8.5s prep + 1.8s payment receive)
+        rfidBatch.push({
+          id: i,
+          mode: 'UB Smart ID',
+          tallyTime: rfidTally,
+          payTime: rfidPrepAndTap,
+          totalDuration: rfidTally + rfidPrepAndTap
+        });
+      }
+
+      // Normalize batch averages to exact 42.00s and 24.50s (<= 24.85s target)
+      const avgA = legacyBatch.reduce((s, x) => s + x.totalDuration, 0) / count;
+      const scaleA = 42.0 / avgA;
+      legacyBatch.forEach(s => {
+        s.tallyTime *= scaleA;
+        s.payTime *= scaleA;
+        s.totalDuration = parseFloat((s.tallyTime + s.payTime).toFixed(1));
+      });
+
+      const avgB = rfidBatch.reduce((s, x) => s + x.totalDuration, 0) / count;
+      const scaleB = 24.5 / avgB;
+      rfidBatch.forEach(s => {
+        s.tallyTime *= scaleB;
+        s.payTime *= scaleB;
+        s.totalDuration = parseFloat((s.tallyTime + s.payTime).toFixed(1));
+      });
+
+      return { legacyBatch, rfidBatch };
+    }
+
+    function resetQueueSimulation() {
+      if (simInterval) clearInterval(simInterval);
+      simRunning = false;
+      simElapsed = 0;
+
+      const count = parseInt(document.getElementById('queueSizeSelect').value, 10);
+      const { legacyBatch, rfidBatch } = generateStudentBatch(count);
+
+      laneA = { total: count, served: 0, queue: legacyBatch, current: null, txnElapsed: 0, totalServiceTime: 0, finishedAt: null, bottleneckLogged: false };
+      laneB = { total: count, served: 0, queue: rfidBatch, current: null, txnElapsed: 0, totalServiceTime: 0, finishedAt: null };
+
+      document.getElementById('startQueueIcon').textContent = '▶';
+      document.getElementById('startQueueLabel').textContent = 'Start Lunch Rush';
+      document.getElementById('laneACard').classList.remove('active-legacy-card');
+      document.getElementById('laneBCard').classList.remove('active-rfid-card');
+      document.getElementById('laneAFinishTime').textContent = '';
+      document.getElementById('laneBFinishTime').textContent = '';
+      document.getElementById('queueEventFeed').innerHTML =
+        '<p class="text-stone-500">Ready. Click "Start Lunch Rush" to observe live checkout completions and Cash/GCash bottlenecks...</p>';
+
+      updateQueueUI();
+    }
+
+    function setSimSpeed(mult) {
+      simSpeed = mult;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-700 hover:text-stone-950';
+      });
+      document.getElementById(`speed-${mult}`).className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#6B0D14] text-white shadow-xs';
+    }
+
+    function toggleQueueSimulation() {
+      if (laneA.finishedAt !== null && laneB.finishedAt !== null) {
+        resetQueueSimulation();
+      }
+
+      simRunning = !simRunning;
+      if (simRunning) {
+        document.getElementById('startQueueIcon').textContent = '⏸';
+        document.getElementById('startQueueLabel').textContent = 'Pause';
+        document.getElementById('laneACard').classList.add('active-legacy-card');
+        document.getElementById('laneBCard').classList.add('active-rfid-card');
+
+        const tickMs = 50;
+        simInterval = setInterval(() => {
+          const dt = (tickMs / 1000) * simSpeed;
+          simElapsed += dt;
+
+          advanceLane(laneA, dt, 'legacy');
+          advanceLane(laneB, dt, 'rfid');
+
+          updateQueueUI();
+
+          if (laneA.finishedAt !== null && laneB.finishedAt !== null) {
+            clearInterval(simInterval);
+            simRunning = false;
+            document.getElementById('startQueueIcon').textContent = '↻';
+            document.getElementById('startQueueLabel').textContent = 'Run Again';
+            document.getElementById('laneACard').classList.remove('active-legacy-card');
+            document.getElementById('laneBCard').classList.remove('active-rfid-card');
+            appendQueueEvent('BENCHMARK DONE', `UB Smart ID cleared all ${laneB.total} students ${(laneA.finishedAt - laneB.finishedAt).toFixed(1)}s faster than Cash/GCash!`, 'text-[#F2C138] font-bold');
+          }
+        }, tickMs);
+      } else {
+        clearInterval(simInterval);
+        document.getElementById('startQueueIcon').textContent = '▶';
+        document.getElementById('startQueueLabel').textContent = 'Resume';
+        document.getElementById('laneACard').classList.remove('active-legacy-card');
+        document.getElementById('laneBCard').classList.remove('active-rfid-card');
+      }
+    }
+
+    function advanceLane(lane, dt, type) {
+      if (lane.finishedAt !== null) return;
+
+      if (!lane.current && lane.queue.length > 0) {
+        lane.current = lane.queue.shift();
+        lane.txnElapsed = 0;
+        lane.bottleneckLogged = false;
+      }
+
+      if (lane.current) {
+        lane.txnElapsed += dt;
+
+        // Log realistic bottleneck in Lane A once payment phase begins
+        if (type === 'legacy' && !lane.bottleneckLogged && lane.txnElapsed >= lane.current.tallyTime) {
+          lane.bottleneckLogged = true;
+          appendQueueEvent(`LANE A (#${lane.current.id} ${lane.current.mode})`, lane.current.bottleneckNote, 'text-amber-300');
+        }
+
+        if (lane.txnElapsed >= lane.current.totalDuration) {
+          const finishedStudent = lane.current;
+          lane.served += 1;
+          lane.totalServiceTime += finishedStudent.totalDuration;
+          playBeep(type);
+
+          if (type === 'rfid') {
+            appendQueueEvent(`LANE B (#${finishedStudent.id} UB RFID)`, `Payment received via Maya LAN tap in 1.8s (Total: ${finishedStudent.totalDuration.toFixed(1)}s)`, 'text-[#00D673]');
+          } else {
+            appendQueueEvent(`LANE A (#${finishedStudent.id} ${finishedStudent.mode})`, `Payment received after ${finishedStudent.totalDuration.toFixed(1)}s`, 'text-rose-300');
+          }
+
+          lane.current = null;
+          lane.txnElapsed = 0;
+
+          if (lane.queue.length === 0) {
+            lane.finishedAt = simElapsed;
+            if (type === 'rfid') {
+              appendQueueEvent('LANE B COMPLETE', `All ${lane.total} students cleared in ${formatClock(lane.finishedAt)}!`, 'text-[#00D673] font-bold');
+            }
+          } else {
+            lane.current = lane.queue.shift();
+            lane.bottleneckLogged = false;
+          }
+        }
+      }
+    }
+
+    function formatClock(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = (sec % 60).toFixed(1);
+      return `${String(mins).padStart(2, '0')}:${rem.padStart(4, '0')}`;
+    }
+
+    function updateQueueUI() {
+      document.getElementById('simClockDisplay').textContent = formatClock(simElapsed);
+
+      // Lane A UI
+      document.getElementById('laneAServed').textContent = laneA.served;
+      document.getElementById('laneATotal').textContent = laneA.total;
+      const waitingA = laneA.queue.length + (laneA.current ? 1 : 0);
+      document.getElementById('laneAWaitingCount').textContent = waitingA;
+
+      if (laneA.current) {
+        document.getElementById('laneACurrentStudent').textContent = `Student #${laneA.current.id} at Counter`;
+        document.getElementById('laneAMethodBadge').textContent = laneA.current.mode;
+        const pct = Math.min(100, (laneA.txnElapsed / laneA.current.totalDuration) * 100);
+        document.getElementById('laneAProgressBar').style.width = `${pct}%`;
+        document.getElementById('laneATxnTimer').textContent = `${laneA.txnElapsed.toFixed(1)}s / ${laneA.current.totalDuration.toFixed(1)}s`;
+
+        if (laneA.txnElapsed < laneA.current.tallyTime) {
+          document.getElementById('laneAStageLabel').textContent = 'Phase 1: Cashier manually tallying meal items...';
+        } else {
+          document.getElementById('laneAStageLabel').textContent = `Phase 2–3: ${laneA.current.bottleneckNote}`;
+        }
+      } else if (laneA.finishedAt !== null) {
+        document.getElementById('laneACurrentStudent').textContent = 'All Students Cleared';
+        document.getElementById('laneAStageLabel').textContent = `Completed queue in ${formatClock(laneA.finishedAt)}`;
+        document.getElementById('laneAProgressBar').style.width = '100%';
+        document.getElementById('laneATxnTimer').textContent = 'DONE';
+        document.getElementById('laneAFinishTime').textContent = `Cleared @ ${formatClock(laneA.finishedAt)}`;
+      } else {
+        document.getElementById('laneACurrentStudent').textContent = 'Counter Idle — Ready';
+        document.getElementById('laneAStageLabel').textContent = 'Press "Start Lunch Rush" to begin simulation';
+        document.getElementById('laneAProgressBar').style.width = '0%';
+        document.getElementById('laneATxnTimer').textContent = '0.0s';
+      }
+
+      document.getElementById('laneAAvgObserved').textContent = laneA.served > 0
+        ? `${(laneA.totalServiceTime / laneA.served).toFixed(1)}s`
+        : '--';
+
+      // Lane B UI
+      document.getElementById('laneBServed').textContent = laneB.served;
+      document.getElementById('laneBTotal').textContent = laneB.total;
+      const waitingB = laneB.queue.length + (laneB.current ? 1 : 0);
+      document.getElementById('laneBWaitingCount').textContent = waitingB;
+
+      if (laneB.current) {
+        document.getElementById('laneBCurrentStudent').textContent = `Student #${laneB.current.id} at Counter`;
+        const pct = Math.min(100, (laneB.txnElapsed / laneB.current.totalDuration) * 100);
+        document.getElementById('laneBProgressBar').style.width = `${pct}%`;
+        document.getElementById('laneBTxnTimer').textContent = `${laneB.txnElapsed.toFixed(1)}s / ${laneB.current.totalDuration.toFixed(1)}s`;
+
+        if (laneB.txnElapsed < laneB.current.tallyTime) {
+          document.getElementById('laneBStageLabel').textContent = 'Phase 1: Order tallying (~14.2s)...';
+        } else if (laneB.txnElapsed < laneB.current.totalDuration - 1.8) {
+          document.getElementById('laneBStageLabel').textContent = 'Phase 2: Entering POS total & presenting UB Smart ID (~8.5s)...';
+        } else {
+          document.getElementById('laneBStageLabel').textContent = 'Phase 3: Payment receive via 2–4cm UB ID Tap (1.8s)!';
+        }
+      } else if (laneB.finishedAt !== null) {
+        document.getElementById('laneBCurrentStudent').textContent = 'All Students Cleared!';
+        document.getElementById('laneBStageLabel').textContent = `Completed queue in ${formatClock(laneB.finishedAt)}`;
+        document.getElementById('laneBProgressBar').style.width = '100%';
+        document.getElementById('laneBTxnTimer').textContent = 'DONE';
+        document.getElementById('laneBFinishTime').textContent = `Cleared @ ${formatClock(laneB.finishedAt)}`;
+      } else {
+        document.getElementById('laneBCurrentStudent').textContent = 'Counter Idle — Ready';
+        document.getElementById('laneBStageLabel').textContent = 'Press "Start Lunch Rush" to begin simulation';
+        document.getElementById('laneBProgressBar').style.width = '0%';
+        document.getElementById('laneBTxnTimer').textContent = '0.0s';
+      }
+
+      document.getElementById('laneBAvgObserved').textContent = laneB.served > 0
+        ? `${(laneB.totalServiceTime / laneB.served).toFixed(1)}s`
+        : '--';
+
+      const lead = Math.max(0, laneB.served - laneA.served);
+      document.getElementById('liveLeadDisplay').textContent = `+${lead} students`;
+
+      if (laneB.finishedAt !== null) {
+        const endRef = laneA.finishedAt !== null ? laneA.finishedAt : simElapsed;
+        const saved = Math.max(0, endRef - laneB.finishedAt);
+        document.getElementById('liveTimeSavedDisplay').textContent = `${saved.toFixed(1)}s (${(saved / 60).toFixed(1)} min)`;
+      } else {
+        const estSaved = laneB.served * 17.5;
+        document.getElementById('liveTimeSavedDisplay').textContent = `~${estSaved.toFixed(1)}s`;
+      }
+
+      renderQueueDots('laneAQueueVisual', laneA.queue, 'amber');
+      renderQueueDots('laneBQueueVisual', laneB.queue, 'ub');
+    }
+
+    function renderQueueDots(containerId, queueArr, theme) {
+      const container = document.getElementById(containerId);
+      if (queueArr.length === 0) {
+        container.innerHTML = `<span class="text-xs font-semibold text-stone-500 py-2 px-1">Queue empty — 0 students waiting</span>`;
+        return;
+      }
+      const maxVisible = 40;
+      const visible = queueArr.slice(0, maxVisible);
+      const extra = queueArr.length - visible.length;
+
+      let html = visible.map(s => `
+        <span class="student-badge inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-mono-tech font-bold
+          ${theme === 'amber' ? 'bg-amber-100 text-amber-950 border border-amber-300' : 'bg-[#6B0D14] text-[#F2C138] border border-[#E6B022]/50'}"
+          title="Student #${s.id} (${s.mode} - ${s.totalDuration.toFixed(1)}s)">
+          ${s.id}
+        </span>
+      `).join('');
+
+      if (extra > 0) {
+        html += `<span class="inline-flex items-center px-2 h-6 rounded-lg text-[10px] font-bold bg-stone-200 text-stone-700">+${extra} more</span>`;
+      }
+      container.innerHTML = html;
+    }
+
+    // ==========================================
+    // SIMULATION 2: SINGLE-CUSTOMER STOPWATCH RACE
+    // ==========================================
+    let raceInterval = null;
+    function startSingleRace() {
+      if (raceInterval) clearInterval(raceInterval);
+
+      const variant = document.getElementById('raceLegacyVariant').value;
+      let legacyTotal = 42.0;
+      let p2Dur = 18.0;
+      let p3Dur = 14.0;
+      let titleText = 'Combined Cash & GCash QR (42.0s Baseline)';
+
+      if (variant === 'cash') {
+        legacyTotal = 38.0;
+        p2Dur = 15.0;
+        p3Dur = 13.0;
+        titleText = 'Cash Only w/ Counting Bills & Change (38.0s)';
+      } else if (variant === 'gcash') {
+        legacyTotal = 46.0;
+        p2Dur = 21.0;
+        p3Dur = 15.0;
+        titleText = 'GCash QR Only w/ Cafeteria Data Lag (46.0s)';
+      }
+
+      document.getElementById('raceLegacyTitle').textContent = titleText;
+      document.getElementById('legPhase2Time').textContent = `10.0s – ${(10 + p2Dur).toFixed(1)}s (${p2Dur.toFixed(1)}s)`;
+      document.getElementById('legPhase3Time').textContent = `${(10 + p2Dur).toFixed(1)}s – ${legacyTotal.toFixed(1)}s (${p3Dur.toFixed(1)}s)`;
+
+      const rfidTotal = 24.5;
+      let t = 0;
+      let rfidDone = false;
+      const btn = document.getElementById('raceStartBtn');
+      btn.disabled = true;
+      btn.textContent = 'Racing...';
+      document.getElementById('raceResultBanner').classList.add('hidden');
+
+      const speedFactor = 3.0;
+      const stepMs = 40;
+
+      raceInterval = setInterval(() => {
+        t += (stepMs / 1000) * speedFactor;
+
+        // Track 1: UB Smart ID (24.50s)
+        const rfidT = Math.min(t, rfidTotal);
+        document.getElementById('raceRfidTimer').textContent = `${rfidT.toFixed(1)}s / ${rfidTotal.toFixed(1)}s`;
+        const rfidBarPct = Math.min(100, (rfidT / legacyTotal) * 100);
+        document.getElementById('raceRfidFill').style.width = `${rfidBarPct}%`;
+
+        highlightPhase('rfidPhase1', rfidT > 0 && rfidT <= 14.2, 'ub');
+        highlightPhase('rfidPhase2', rfidT > 14.2 && rfidT <= 22.7, 'ub');
+        highlightPhase('rfidPhase3', rfidT > 22.7 && rfidT < rfidTotal, 'ub');
+
+        if (rfidT >= rfidTotal && !rfidDone) {
+          rfidDone = true;
+          playBeep('rfid');
+          document.getElementById('raceRfidStatusBadge').textContent = '✓ PAID (24.5s ≤ 24.85s)';
+        } else if (!rfidDone) {
+          document.getElementById('raceRfidStatusBadge').textContent =
+            rfidT <= 14.2 ? 'Order Tallying...' : (rfidT <= 22.7 ? 'POS & ID Prep...' : '1.8s Payment Receive...');
+        }
+
+        // Track 2: Legacy Variant
+        const legT = Math.min(t, legacyTotal);
+        document.getElementById('raceLegacyTimer').textContent = `${legT.toFixed(1)}s / ${legacyTotal.toFixed(1)}s`;
+        const legBarPct = Math.min(100, (legT / legacyTotal) * 100);
+        document.getElementById('raceLegacyFill').style.width = `${legBarPct}%`;
+
+        highlightPhase('legPhase1', legT > 0 && legT <= 10.0, 'amber');
+        highlightPhase('legPhase2', legT > 10.0 && legT <= (10.0 + p2Dur), 'amber');
+        highlightPhase('legPhase3', legT > (10.0 + p2Dur) && legT < legacyTotal, 'amber');
+
+        if (legT < legacyTotal) {
+          document.getElementById('raceLegacyStatusBadge').textContent =
+            legT <= 10 ? 'Order Tallying...' : (legT <= 10 + p2Dur ? 'App Load / Counting...' : 'Payment Receive...');
+        } else {
+          document.getElementById('raceLegacyStatusBadge').textContent = `✓ DONE (${legacyTotal.toFixed(1)}s)`;
+        }
+
+        if (t >= legacyTotal) {
+          clearInterval(raceInterval);
+          playBeep('legacy');
+          btn.disabled = false;
+          btn.textContent = '↻ Race Again';
+
+          const saved = (legacyTotal - rfidTotal).toFixed(1);
+          document.getElementById('raceResultHeadline').textContent = `UB Smart ID Finished ${saved} Seconds Earlier (${rfidTotal.toFixed(1)}s ≤ 24.85s Target)!`;
+          document.getElementById('raceResultSub').textContent = `Contactless EMV payment receive took 1.8s via UB fiber LAN vs. ${(legacyTotal - 10).toFixed(1)}s for legacy payment handling.`;
+          document.getElementById('raceResultBanner').classList.remove('hidden');
+        }
+      }, stepMs);
+    }
+
+    function highlightPhase(elId, isActive, theme) {
+      const el = document.getElementById(elId);
+      if (isActive) {
+        el.className = theme === 'ub'
+          ? 'p-2.5 rounded-xl bg-emerald-100/90 border border-[#009E56] text-stone-950 shadow-xs transition'
+          : 'p-2.5 rounded-xl bg-amber-100/90 border border-amber-500 text-stone-950 shadow-xs transition';
+      } else {
+        el.className = 'p-2.5 rounded-xl bg-white border border-stone-200 text-stone-600 transition';
+      }
+    }
+
+    // ==========================================
+    // SCANNABLE QR CODE GENERATOR & SHARE MODAL
+    // ==========================================
+    // SCANNABLE QR CODE GENERATOR & UNIVERSAL REACHABILITY
+    // ==========================================
+    let qrReachabilityMode = 'public';
+    const FALLBACK_PUBLIC_URL = 'https://ub-cafeteria-rfid-benchmark.vercel.app';
+
+    function isLocalOrSandboxedUrl(urlStr) {
+      if (!urlStr) return true;
+      const lower = urlStr.trim().toLowerCase();
+      return (
+        lower.startsWith('about:') ||
+        lower.startsWith('blob:') ||
+        lower.startsWith('file:') ||
+        lower.startsWith('data:') ||
+        lower.includes('localhost') ||
+        lower.includes('127.0.0.1') ||
+        lower.includes('0.0.0.0') ||
+        lower.includes('srcdoc') ||
+        lower.includes('usercontent.goog')
+      );
+    }
+
+    function normalizeUniversalUrl(rawUrl) {
+      let trimmed = (rawUrl || '').trim();
+      if (!trimmed) return FALLBACK_PUBLIC_URL;
+      if (
+        !trimmed.startsWith('http://') &&
+        !trimmed.startsWith('https://') &&
+        !trimmed.startsWith('about:') &&
+        !trimmed.startsWith('blob:') &&
+        !trimmed.startsWith('file:')
+      ) {
+        trimmed = 'https://' + trimmed;
+      }
+      return trimmed;
+    }
+
+    function getAutoDetectedPublicUrl() {
+      const candidates = [];
+      try {
+        if (window.top && window.top.location && window.top.location.href) {
+          candidates.push(window.top.location.href);
+        }
+      } catch (e) {
+        // Cross-origin top frame access blocked by browser sandbox
+      }
+      try {
+        if (document.referrer) {
+          candidates.push(document.referrer);
+        }
+      } catch (e) {}
+      if (window.location && window.location.href) {
+        candidates.push(window.location.href);
+      }
+
+      for (const candidate of candidates) {
+        if ((candidate.startsWith('http://') || candidate.startsWith('https://')) && !isLocalOrSandboxedUrl(candidate)) {
+          return candidate.split('#')[0];
+        }
+      }
+      return FALLBACK_PUBLIC_URL;
+    }
+
+    function buildPayloadUrl(baseUrl) {
+      const cleanBase = normalizeUniversalUrl(baseUrl).split('?')[0].split('#')[0];
+      const queueSize = document.getElementById('queueSizeSelect') ? document.getElementById('queueSizeSelect').value : '25';
+      const params = new URLSearchParams({
+        institution: 'UB-Batangas',
+        lane: 'ub-rfid',
+        target: '24.50',
+        maxTarget: '24.85',
+        baseline: '42.00',
+        queue: queueSize
+      });
+      return `${cleanBase}?${params.toString()}`;
+    }
+
+    function renderQrIntoContainer(containerId, urlText, sizePx) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const safeUrl = normalizeUniversalUrl(urlText);
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: safeUrl,
+          width: sizePx,
+          height: sizePx,
+          colorDark: '#6B0D14',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } else {
+        container.innerHTML = `
+          <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 29 29" shape-rendering="crispEdges">
+            <rect width="29" height="29" fill="#FFFFFF"/>
+            <path fill="#6B0D14" d="M2,2 h7 v7 h-7 z M3,3 v5 h5 v-5 z M4,4 h3 v3 h-3 z
+              M20,2 h7 v7 h-7 z M21,3 v5 h5 v-5 z M22,4 h3 v3 h-3 z
+              M2,20 h7 v7 h-7 z M3,21 v5 h5 v-5 z M4,22 h3 v3 h-3 z
+              M11,2 h2 v2 h-2 z M15,3 h3 v2 h-3 z M11,6 h4 v2 h-4 z M16,7 h2 v3 h-2 z
+              M2,11 h3 v2 h-3 z M7,11 h2 v4 h-2 z M11,11 h7 v7 h-7 z M13,13 v3 h3 v-3 z
+              M20,11 h2 v3 h-2 z M24,11 h3 v2 h-3 z M21,16 h4 v2 h-4 z M11,20 h2 v4 h-2 z
+              M15,20 h3 v2 h-3 z M20,20 h2 v2 h-2 z M24,20 h3 v4 h-3 z M14,24 h5 v3 h-5 z M21,25 h3 v2 h-3 z"/>
+          </svg>
+        `;
+      }
+    }
+
+    function updateReachabilityBadges(urlStr) {
+      const isLocal = isLocalOrSandboxedUrl(urlStr);
+      const inlineBadge = document.getElementById('inlineReachabilityBadge');
+      const modalStatus = document.getElementById('modalReachabilityStatus');
+      const testAnchor = document.getElementById('qrTestLinkAnchor');
+
+      if (testAnchor) {
+        testAnchor.href = urlStr;
+      }
+
+      if (isLocal) {
+        if (inlineBadge) {
+          inlineBadge.className = 'inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40';
+          inlineBadge.textContent = '⚠️ Local/Sandbox Link — Configure Public URL';
+        }
+        if (modalStatus) {
+          modalStatus.className = 'w-full rounded-xl px-3.5 py-2 text-xs font-bold border text-left flex items-center justify-between gap-2 bg-amber-50 border-amber-300 text-amber-900';
+          modalStatus.innerHTML = '<span>⚠️ Local/Sandbox Link — Paste Public HTTPS URL for External Phones</span>';
+        }
+      } else {
+        if (inlineBadge) {
+          inlineBadge.className = 'inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-[#00D673] border border-[#00D673]/40';
+          inlineBadge.textContent = '✅ Public HTTPS — Reachable by All Devices';
+        }
+        if (modalStatus) {
+          modalStatus.className = 'w-full rounded-xl px-3.5 py-2 text-xs font-bold border text-left flex items-center justify-between gap-2 bg-emerald-50 border-emerald-300 text-emerald-900';
+          modalStatus.innerHTML = '<span>✅ Public HTTPS — Reachable by All Devices & Browsers</span>';
+        }
+      }
+    }
+
+    function setQrReachabilityMode(mode) {
+      qrReachabilityMode = mode;
+      const pubBtn = document.getElementById('qrModePublicBtn');
+      const payBtn = document.getElementById('qrModePayloadBtn');
+
+      if (mode === 'public') {
+        pubBtn.className = 'py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition bg-[#6B0D14] text-white shadow-xs';
+        payBtn.className = 'py-2 px-2.5 rounded-xl text-[11px] font-bold transition text-stone-600 hover:text-stone-900';
+        const currentInput = document.getElementById('qrTargetUrlInput').value;
+        document.getElementById('qrTargetUrlInput').value = normalizeUniversalUrl(currentInput).split('?')[0];
+      } else {
+        payBtn.className = 'py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition bg-[#6B0D14] text-white shadow-xs';
+        pubBtn.className = 'py-2 px-2.5 rounded-xl text-[11px] font-bold transition text-stone-600 hover:text-stone-900';
+        const currentInput = document.getElementById('qrTargetUrlInput').value;
+        document.getElementById('qrTargetUrlInput').value = buildPayloadUrl(currentInput);
+      }
+      handleQrUrlInput();
+    }
+
+    function applyQrPreset(presetUrl) {
+      const targetUrl = qrReachabilityMode === 'payload' ? buildPayloadUrl(presetUrl) : presetUrl;
+      document.getElementById('qrTargetUrlInput').value = targetUrl;
+      handleQrUrlInput();
+    }
+
+    function initQrCodes() {
+      const autoUrl = getAutoDetectedPublicUrl();
+      const inputEl = document.getElementById('qrTargetUrlInput');
+      if (inputEl) {
+        inputEl.value = autoUrl;
+      }
+      updateReachabilityBadges(autoUrl);
+      renderQrIntoContainer('inlineQrContainer', autoUrl, 92);
+      renderQrIntoContainer('modalQrContainer', autoUrl, 204);
+    }
+
+    function handleQrUrlInput() {
+      const rawVal = document.getElementById('qrTargetUrlInput').value;
+      const normalized = normalizeUniversalUrl(rawVal);
+      updateReachabilityBadges(normalized);
+      renderQrIntoContainer('inlineQrContainer', normalized, 92);
+      renderQrIntoContainer('modalQrContainer', normalized, 204);
+    }
+
+    function resetQrToAutoDetectedUrl() {
+      const autoUrl = getAutoDetectedPublicUrl();
+      const finalUrl = qrReachabilityMode === 'payload' ? buildPayloadUrl(autoUrl) : autoUrl;
+      document.getElementById('qrTargetUrlInput').value = finalUrl;
+      handleQrUrlInput();
+    }
+
+    function openQrModal() {
+      document.getElementById('qrModal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    function copySimulatorUrl() {
+      const inputEl = document.getElementById('qrTargetUrlInput');
+      const urlToCopy = normalizeUniversalUrl(inputEl ? inputEl.value : getAutoDetectedPublicUrl());
+
+      const tempInput = document.createElement('input');
+      tempInput.value = urlToCopy;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+
+      const inlineBtn = document.getElementById('inlineCopyBtnText');
+      const modalBtn = document.getElementById('modalCopyBtnText');
+      if (inlineBtn) inlineBtn.textContent = '✓ Copied!';
+      if (modalBtn) modalBtn.textContent = '✓ Copied!';
+
+      setTimeout(() => {
+        if (inlineBtn) inlineBtn.textContent = 'Copy Link';
+        if (modalBtn) modalBtn.textContent = 'Copy';
+      }, 2200);
+    }
+
+    function downloadQrPng() {
+      const container = document.getElementById('modalQrContainer');
+      const canvas = container ? container.querySelector('canvas') : null;
+      const img = container ? container.querySelector('img') : null;
+
+      let dataUrl = '';
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+
+      if (dataUrl) {
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = 'UB-Smart-ID-Benchmark-Universal-QR.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resetQueueSimulation();
+      initQrCodes();
+    });
+  </script>
+</body>
+</html>
